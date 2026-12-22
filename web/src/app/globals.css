@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  /* Slate / charcoal developer-tool surfaces */
+  --color-canvas: #0b0f14;
+  --color-surface: #10161e;
+  --color-surface-raised: #161e29;
+
+  /* Crisp low-glare borders */
+  --color-border-subtle: #212a36;
+  --color-border-strong: #2f3b4c;
+
+  /* Accessible ink hierarchy (>= 4.5:1 on canvas and surface) */
+  --color-ink-primary: #e8eef5;
+  --color-ink-secondary: #a8b5c6;
+  --color-ink-muted: #8493a8;
+
+  /* Semantic accents */
+  --color-cobalt-300: #93c5fd;
+  --color-cobalt-400: #60a5fa;
+  --color-cobalt-500: #3b82f6;
+
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+
+  /* Typography stacks (offline-safe for Docker builds) */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: rgb(59 130 246 / 0.32);
+    color: var(--color-ink-primary);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+    border: 2px solid var(--color-canvas);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3f4e63;
+  }
+}
