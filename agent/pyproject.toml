@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ducky-agent"
+version = "0.1.0"
+description = "Layered Ducky-style LiveKit voice mentor agent scaffold for Git Tutor OS."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+voice = [
+    "livekit-agents>=1.0",
+    "python-dotenv>=1.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+ducky-agent = "ducky_agent.agent.worker:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
