@@ -90,8 +90,8 @@ main        <- stable releases
 
 | Order | Branch | Status | Scope |
 | --- | --- | --- | --- |
-| 1 | `feature/foundation-setup` | In progress (current) | Repo hygiene, Docker local run, `web/` feature-based scaffold, `agent/` layered scaffold, docs |
-| 2 | `feature/git-engine` | Planned (not implemented) | In-browser virtual Git repository, object model, and command parser |
+| 1 | `feature/foundation-setup` | Merged into develop | Repo hygiene, Docker local run, `web/` feature-based scaffold, `agent/` layered scaffold, docs |
+| 2 | `feature/git-engine` | In progress (current) | In-browser virtual Git repository, object model, and command parser |
 | 3 | `feature/dag-graph` | Planned (not implemented) | Live SVG commit DAG visualizer driven by engine snapshots |
 | 4 | `feature/workspace-terminal` | Planned (not implemented) | Interactive terminal + 3-zone Working Dir / Staging / HEAD inspector |
 | 5 | `feature/labs-progress` | Planned (not implemented) | 12 progressive Basic -> Intermediate -> Advanced Git labs, checks, and progress persistence |
