@@ -1,0 +1,33 @@
+schema: spec-driven
+
+context: |
+  Git Tutor OS is a 100% Git-learning application covering an 8-phase roadmap
+  from fundamentals through team workflows, paired with an optional Ducky-style
+  LiveKit voice mentor and built-in offline 4-step hint ladder.
+  Zero DSA, LeetCode, or algorithm problem content is allowed.
+  Frontend (web/) uses feature-based slices under web/src/features/<feature>/.
+  Backend (agent/) uses layered architecture under agent/src/ducky_agent/ with
+  zero LiveKit coupling inside config/, domain/, or services/.
+  Repository follows Git Flow with one feature/* branch at a time paired 1:1
+  with one OpenSpec change.
+  UI workflow uses Impeccable code-first path (buildPath: "code") with visual
+  verification on UI branches.
+
+rules:
+  proposal:
+    - Always state what is out of scope for the current feature branch
+    - Reference which roadmap phase(s) (1-8) the change serves
+  specs:
+    - Use SHALL/MUST requirements with concrete WHEN/THEN scenarios
+  tasks:
+    - Keep tasks scoped strictly to one Git Flow feature branch
+    - Include verification commands and OpenSpec/Impeccable gates before commit
+
+operations:
+  apply:
+    guidance:
+      - Work strictly on the active feature/* branch; never commit directly to develop or main
+      - Keep pure simulation code free of React/DOM imports and preserve immutability
+  archive:
+    guidance:
+      - Verify tests and spec alignment before archiving and merging into develop
