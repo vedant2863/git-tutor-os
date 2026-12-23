@@ -1,17 +1,8 @@
 # `progress`
 
-Local persistence for completed Git labs, hint usage, and study streaks.
+Local-first persistence for completed Git labs, check attempts, hint usage, and daily study streaks.
 
-## Status (Feature 1)
-- Types and barrel exports only.
-- No `localStorage` adapter or streak UI is implemented on `feature/foundation-setup`.
-
-## Planned Responsibilities
-- Persist completed Git labs, attempt counts, and highest hint level used in local browser storage.
-- Track daily study streaks without requiring an external account or backend database.
-- Provide import/export-safe versioned `ProgressSnapshot` records.
-
-## Target Subfolders
-- `lib/` — versioned storage adapter and streak date calculator.
-- `hooks/` — reactive progress subscription hook.
-- `components/` — compact progress summary and streak indicator.
+## Status (Branch 9 — `feature/labs-phases-5-8`)
+- Pure immutable reducers and streak math in `lib/store.ts` (zero DOM/window dependencies).
+- Safe `localStorage` adapter in `lib/browser.ts`.
+- Tested in `__tests__/progress.test.ts`.

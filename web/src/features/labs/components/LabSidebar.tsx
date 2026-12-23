@@ -18,6 +18,8 @@ export interface LabSidebarProps {
   readonly labs: readonly GitLabDefinition[];
   readonly activeLab: GitLabDefinition;
   readonly evaluation: LabEvaluationSummary | null;
+  readonly completedLabIds?: readonly string[];
+  readonly streakDays?: number;
   readonly onSelectLab: (labId: string) => void;
   readonly onRunChecks: () => void;
   readonly onResetLab: () => void;
@@ -52,12 +54,15 @@ export function LabSidebar({
   labs,
   activeLab,
   evaluation,
+  completedLabIds = [],
+  streakDays = 0,
   onSelectLab,
   onRunChecks,
   onResetLab,
   className = "",
 }: LabSidebarProps) {
   const statusInfo = STATUS_META[activeLab.roadmapStatus];
+  const completedSet = new Set(completedLabIds);
 
   return (
     <aside
@@ -70,7 +75,8 @@ export function LabSidebar({
           <h2 className="text-sm font-medium text-ink-primary">Labs</h2>
         </div>
         <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-          {labs.length} loaded
+          {completedLabIds.length}/{labs.length}
+          {streakDays > 0 ? ` · ${streakDays}d` : ""}
         </span>
       </header>
 
@@ -78,6 +84,7 @@ export function LabSidebar({
         <div className="flex flex-col gap-1">
           {labs.map((lab) => {
             const isActive = lab.id === activeLab.id;
+            const isDone = completedSet.has(lab.id);
             const meta = STATUS_META[lab.roadmapStatus];
             return (
               <button
@@ -91,7 +98,13 @@ export function LabSidebar({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] text-ink-muted tabular-nums">
+                  <span className="flex items-center gap-1 font-mono text-[10px] text-ink-muted tabular-nums">
+                    {isDone && (
+                      <CheckCircle2
+                        className="h-3 w-3 text-emerald-400"
+                        aria-label="Completed"
+                      />
+                    )}
                     Phase {lab.phase}
                   </span>
                   <span
