@@ -1,17 +1,8 @@
 # `labs`
 
-Progressive curriculum of 12 Basic, Intermediate, and Advanced Git labs with automated repository state checks.
+Roadmap-aligned interactive Git labs with pure state-verification checks and a sidebar lab runner.
 
-## Status (Feature 1)
-- Types and barrel exports only.
-- The 12 Git lab scenarios and evaluators are not implemented on `feature/foundation-setup`.
-
-## Planned Responsibilities
-- Define 12 Git-only labs spanning staging/commits, branching/merging, conflicts, rebasing, interactive history cleanup, cherry-pick, stash, reset/revert, and reflog recovery.
-- Provide deterministic check evaluators against `GitRepoState`.
-- Expose initial repository fixtures for resetting any lab cleanly.
-
-## Target Subfolders
-- `data/` — 12 lab definitions and fixture repositories.
-- `components/` — lab selector, instructions, and check checklist.
-- `lib/` — check runner utilities.
+## Status (Branch 7 — `feature/labs-phases-1-4`)
+- Phases 1–3 marked as *Covered / Mostly covered* review labs (`lib/phases/phase-1-3.ts`).
+- Phase 4 defaults directly to **Lab 4.1: paused rebase conflict in `rebase-demo.txt`** (`lib/phases/phase-4.ts`), plus `add/add` conflict resolution and `reflog` recovery.
+- Tested in `__tests__/labs.test.ts` (all 6 labs fail initially and pass via real command sequences).
