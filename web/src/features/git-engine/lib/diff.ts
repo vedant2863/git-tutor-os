@@ -1,3 +1,4 @@
+import type { ConflictKind } from "../types.ts";
 import {
   CONFLICT_END_PREFIX,
   CONFLICT_MID_LINE,
@@ -11,6 +12,7 @@ export interface DiffLine {
 
 export interface ThreeWayFileMergeResult {
   readonly conflict: boolean;
+  readonly conflictKind?: ConflictKind;
   readonly deleted: boolean;
   readonly content: string;
 }
@@ -18,6 +20,7 @@ export interface ThreeWayFileMergeResult {
 export interface ThreeWayTreeMergeResult {
   readonly mergedTree: Readonly<Record<string, string>>;
   readonly conflictFiles: readonly string[];
+  readonly conflictKinds: Readonly<Record<string, ConflictKind>>;
 }
 
 function splitLines(text: string): string[] {
@@ -185,8 +188,14 @@ export function threeWayMergeFile(
       : { conflict: false, deleted: false, content: ours };
   }
 
+  const conflictKind: ConflictKind =
+    base === undefined && ours !== undefined && theirs !== undefined
+      ? "add/add"
+      : "content";
+
   return {
     conflict: true,
+    conflictKind,
     deleted: false,
     content: buildConflictContent(
       ours ?? "",
@@ -212,6 +221,7 @@ export function threeWayMergeTrees(
 
   const mergedTree: Record<string, string> = {};
   const conflictFiles: string[] = [];
+  const conflictKinds: Record<string, ConflictKind> = {};
 
   for (const path of [...allPaths].sort()) {
     const base = Object.hasOwn(baseTree, path) ? baseTree[path] : undefined;
@@ -229,11 +239,12 @@ export function threeWayMergeTrees(
     );
     if (merged.conflict) {
       conflictFiles.push(path);
+      conflictKinds[path] = merged.conflictKind ?? "content";
       mergedTree[path] = merged.content;
     } else if (!merged.deleted) {
       mergedTree[path] = merged.content;
     }
   }
 
-  return { mergedTree, conflictFiles };
+  return { mergedTree, conflictFiles, conflictKinds };
 }

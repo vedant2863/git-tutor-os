@@ -51,6 +51,7 @@ export function createEmptyRepo(options: CreateRepoOptions = {}): GitRepoState {
       detached: false,
       branches: {},
       tags: {},
+      tagObjects: {},
     },
     stash: [],
     reflog: [],
@@ -69,6 +70,8 @@ export function createEmptyRepo(options: CreateRepoOptions = {}): GitRepoState {
         ]
       : [],
     remotes: { ...(options.remotes ?? {}) },
+    submodules: {},
+    hooks: {},
     config: {
       userName: options.userName ?? DEFAULT_USER_NAME,
       userEmail: options.userEmail ?? DEFAULT_USER_EMAIL,
