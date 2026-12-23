@@ -50,7 +50,7 @@ export const FEATURE_MODULES: readonly FeatureModuleSpec[] = [
     key: "mentor",
     name: "Mentor Bridge",
     path: "src/features/mentor",
-    summary: "Offline 4-step hint ladder paired with optional LiveKit Ducky voice guidance.",
+    summary: "Implemented offline 4-step hint ladder, RPC contracts, MentorPanel, and Python 12-lab notes.",
     status: "optional",
     targetBranch: "feature/ducky-bridge",
     track: "guidance",
