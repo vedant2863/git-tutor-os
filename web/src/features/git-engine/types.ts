@@ -11,12 +11,22 @@ export interface GitCommit {
   readonly isBad?: boolean;
 }
 
+export interface TagObject {
+  readonly name: string;
+  readonly hash: CommitHash;
+  readonly annotated: boolean;
+  readonly message: string;
+  readonly tagger: string;
+  readonly timestamp: number;
+}
+
 export interface GitRefState {
   readonly headBranch: string | null;
   readonly headCommit: CommitHash | null;
   readonly detached: boolean;
   readonly branches: Readonly<Record<string, CommitHash>>;
   readonly tags: Readonly<Record<string, CommitHash>>;
+  readonly tagObjects?: Readonly<Record<string, TagObject>>;
 }
 
 export interface StashEntry {
@@ -45,6 +55,22 @@ export type ConflictOperation =
   | "revert"
   | "stash-apply";
 
+export type ConflictKind = "content" | "add/add";
+
+export type RebaseTodoAction =
+  | "pick"
+  | "reword"
+  | "edit"
+  | "squash"
+  | "fixup"
+  | "drop";
+
+export interface RebaseTodoItem {
+  readonly action: RebaseTodoAction;
+  readonly commitHash: CommitHash;
+  readonly message?: string;
+}
+
 export interface ConflictState {
   readonly operation: ConflictOperation;
   readonly sourceRef: string;
@@ -52,8 +78,11 @@ export interface ConflictState {
   readonly sourceCommit: CommitHash;
   readonly baseCommit: CommitHash | null;
   readonly files: readonly string[];
+  readonly conflictKinds?: Readonly<Record<string, ConflictKind>>;
   readonly ontoCommit?: CommitHash;
   readonly remainingCommits?: readonly CommitHash[];
+  readonly rebaseTodo?: readonly RebaseTodoItem[];
+  readonly pausedForEdit?: boolean;
   readonly originalHead?: CommitHash | null;
   readonly originalBranch?: string | null;
   readonly squash?: boolean;
@@ -75,15 +104,46 @@ export interface WorktreeEntry {
   readonly commitHash: CommitHash | null;
   readonly detached: boolean;
   readonly isMain: boolean;
+  readonly prunable?: boolean;
+}
+
+export interface PullRequest {
+  readonly id: number;
+  readonly title: string;
+  readonly sourceBranch: string;
+  readonly targetBranch: string;
+  readonly status: "open" | "merged" | "closed";
+  readonly author: string;
+  readonly approvals: readonly string[];
 }
 
 export interface RemoteState {
   readonly name: string;
   readonly url: string;
   readonly branches: Readonly<Record<string, CommitHash>>;
+  readonly tags?: Readonly<Record<string, CommitHash>>;
+  readonly protectedBranches?: readonly string[];
+  readonly pullRequests?: readonly PullRequest[];
   readonly trackingBranch?: string;
   readonly lastFetch?: number;
   readonly lastPush?: number;
+}
+
+export interface SubmoduleEntry {
+  readonly name: string;
+  readonly path: string;
+  readonly url: string;
+  readonly commitHash: CommitHash;
+  readonly initialized: boolean;
+}
+
+export type HookName = "pre-commit" | "commit-msg";
+
+export interface HookConfig {
+  readonly enabled: boolean;
+  readonly shouldFail?: boolean;
+  readonly message?: string;
+  readonly rejectPattern?: string;
 }
 
 export interface GitConfig {
@@ -138,6 +198,8 @@ export interface GitRepoState {
   readonly bisect: BisectState | null;
   readonly worktrees: readonly WorktreeEntry[];
   readonly remotes: Readonly<Record<string, RemoteState>>;
+  readonly submodules?: Readonly<Record<string, SubmoduleEntry>>;
+  readonly hooks?: Readonly<Partial<Record<HookName, HookConfig>>>;
   readonly config: GitConfig;
   readonly commandLog: readonly string[];
   readonly nextSeq: number;

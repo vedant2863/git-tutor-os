@@ -553,6 +553,18 @@ export function cmdShow(
     );
   }
   const commit = state.commits[hash];
+  const tagObj = state.refs.tagObjects?.[target];
+  const tagPrefix =
+    tagObj?.annotated
+      ? [
+          `tag ${tagObj.name}`,
+          `Tagger: ${tagObj.tagger}`,
+          `Date:   ${new Date(tagObj.timestamp).toUTCString()}`,
+          "",
+          tagObj.message,
+          "",
+        ].join("\n")
+      : "";
   const header = formatCommitEntry(state, commit, {
     oneline,
     graph: false,
@@ -561,7 +573,7 @@ export function cmdShow(
   });
 
   if (oneline || stat) {
-    return ok(state, header);
+    return ok(state, tagPrefix ? `${tagPrefix}${header}` : header);
   }
 
   const parentTree =
@@ -580,5 +592,6 @@ export function cmdShow(
     if (chunk) body.push(chunk);
   }
 
-  return ok(state, body.length > 0 ? `${header}\n\n${body.join("\n")}` : header);
+  const fullCommit = body.length > 0 ? `${header}\n\n${body.join("\n")}` : header;
+  return ok(state, tagPrefix ? `${tagPrefix}${fullCommit}` : fullCommit);
 }
