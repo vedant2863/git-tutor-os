@@ -93,8 +93,8 @@ main        <- stable releases
 | 1 | `feature/foundation-setup` | Merged into develop (`2d33ab6`) | Repo hygiene, Docker local run, `web/` feature-based scaffold, `agent/` layered scaffold, docs |
 | 2 | `feature/git-engine` | Merged into develop (`dbbba13`) | In-browser virtual Git repository, object model, command parser, `RepoSnapshot`, 19 unit tests |
 | 3 | `feature/specs-and-design` | Merged into develop (`6c102e5`) | OpenSpec init + baseline specs + `engine-roadmap-gaps` change, Impeccable `PRODUCT.md` + `config.json` |
-| 4 | `feature/engine-roadmap-gaps` | In progress (current) | Split `history.ts` + Phase 3/4/5/7/8 engine gaps (`rebase --skip`, `add/add`, tags, `clean`, `.gitignore`, hooks, submodules, `gc`/`fsck`, branch protection) |
-| 5 | `feature/dag-graph` | Planned (not implemented) | Live SVG commit DAG visualizer + Impeccable `DESIGN.md` & visual audit |
+| 4 | `feature/engine-roadmap-gaps` | Merged into develop (`d48ed42`) | Split `history.ts` + Phase 3/4/5/7/8 engine gaps (`rebase --skip`, `add/add`, tags, `clean`, `.gitignore`, hooks, submodules, `gc`/`fsck`, branch protection) |
+| 5 | `feature/dag-graph` | In progress (current) | Live SVG commit DAG visualizer + Impeccable `DESIGN.md` & visual audit |
 | 6 | `feature/workspace-terminal` | Planned (not implemented) | Interactive terminal + ghost-text Tab + 3-zone inspector + conflict editor |
 | 7 | `feature/labs-phases-1-4` | Planned (not implemented) | Labs for Phases 1–4 incl. active paused rebase conflict in `rebase-demo.txt` |
 | 8 | `feature/releases-ci` | Planned (not implemented) | Phase 5 SemVer + Phase 6 GitHub Releases, Actions CI & Render deploy/rollback simulator |
