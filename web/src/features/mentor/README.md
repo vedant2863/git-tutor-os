@@ -1,17 +1,9 @@
 # `mentor`
 
-LiveKit Ducky voice mentor bridge and offline 4-step hint-ladder mentor for Git Tutor OS.
+Ducky Git Mentor — strict 4-step hint ladder (`guiding_question` -> `concept_name` -> `workflow_idea` -> `single_command`), shared typed RPC tool contracts, and offline-first `MentorPanel` UI.
 
-## Status (Feature 1)
-- Types and barrel exports only.
-- LiveKit client SDK is intentionally omitted until `feature/ducky-bridge` so Feature 1 stays lightweight and offline-ready.
-
-## Planned Responsibilities
-- Deliver progressive 4-step Git hints offline (`guiding_question` -> `concept_name` -> `workflow_idea` -> `single_command`).
-- Optionally connect to the Python `ducky_agent` LiveKit worker when voice mode is enabled.
-- Handle typed RPC actions from the mentor (`highlight_commit`, `suggest_command`, `run_checks`, `open_lab`).
-
-## Target Subfolders
-- `components/` — mentor panel, hint ladder controls, and optional voice status bar.
-- `hooks/` — offline hint state and future LiveKit room connection hook.
-- `lib/` — RPC payload validators and hint formatting helpers.
+## Status (Branch 10 — `feature/ducky-bridge`)
+- Pure offline mentor engine in `lib/offline-mentor.ts` (never dumps full multi-command solutions).
+- Typed RPC dispatcher in `lib/rpc-contracts.ts` aligned with `agent/src/ducky_agent/tools/contracts.py`.
+- `MentorPanel` wired to `CommitGraph` (`highlightedRef`) and `GitTerminal` (`Tab` ghost-text suggestion).
+- Tested in `__tests__/mentor.test.ts`; paired with 12-lab Python notes (`agent/src/ducky_agent/domain/labs.py`).
