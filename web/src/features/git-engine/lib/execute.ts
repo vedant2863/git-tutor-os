@@ -27,9 +27,17 @@ import {
   cmdRebase,
   cmdReset,
   cmdRevert,
-} from "./commands/history.ts";
+} from "./commands/history/index.ts";
 import { cmdReflog, cmdStash } from "./commands/recovery.ts";
-import { cmdBisect, cmdWorktree } from "./commands/advanced.ts";
+import {
+  cmdBisect,
+  cmdCheckIgnore,
+  cmdClean,
+  cmdFsck,
+  cmdGc,
+  cmdSubmodule,
+  cmdWorktree,
+} from "./commands/advanced.ts";
 import {
   cmdFetch,
   cmdPull,
@@ -103,6 +111,16 @@ function dispatchGitCommand(
       return cmdBisect(state, parsed);
     case "worktree":
       return cmdWorktree(state, parsed);
+    case "clean":
+      return cmdClean(state, parsed);
+    case "check-ignore":
+      return cmdCheckIgnore(state, parsed);
+    case "submodule":
+      return cmdSubmodule(state, parsed);
+    case "gc":
+      return cmdGc(state, parsed);
+    case "fsck":
+      return cmdFsck(state, parsed);
     case "remote":
       return cmdRemote(state, parsed);
     case "fetch":

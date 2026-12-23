@@ -1,4 +1,5 @@
 import type { CommitHash, GitCommandResult, GitRepoState } from "../../types.ts";
+import { runHook } from "../hooks.ts";
 import { getStringFlag, hasFlag, parseArgs } from "../parser.ts";
 import { resolveRef, syncMainWorktree, updateHead } from "../refs.ts";
 import {
@@ -291,6 +292,18 @@ export function cmdCommit(
     parents = [headCommitHash];
   } else {
     parents = [];
+  }
+
+  const noVerify = hasFlag(flags, "no-verify", "n");
+  if (!noVerify) {
+    const preCommit = runHook(state, "pre-commit");
+    if (!preCommit.passed) {
+      return fail(state, `hook error (pre-commit): ${preCommit.message ?? "aborted"}`);
+    }
+    const commitMsg = runHook(state, "commit-msg", message.trim());
+    if (!commitMsg.passed) {
+      return fail(state, `hook error (commit-msg): ${commitMsg.message ?? "aborted"}`);
+    }
   }
 
   const authorFlag = getStringFlag(flags, "author");

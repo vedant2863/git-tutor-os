@@ -4,9 +4,11 @@ import type {
   GitCommandResult,
   GitRepoState,
   ParsedCommand,
+  SubmoduleEntry,
   WorktreeEntry,
 } from "../../types.ts";
-import { parseArgs } from "../parser.ts";
+import { isIgnored, matchIgnoreRule } from "../ignore.ts";
+import { hasFlag, parseArgs } from "../parser.ts";
 import {
   getCommitAncestors,
   getHeadCommit,
@@ -16,7 +18,9 @@ import {
   updateHead,
 } from "../refs.ts";
 import {
+  computeFileStatus,
   fail,
+  normalizePath,
   ok,
   requireInitialized,
   shortHash,
@@ -367,5 +371,242 @@ export function cmdWorktree(
     );
   }
 
+  if (sub === "prune") {
+    const stale = state.worktrees.filter((wt) => !wt.isMain && wt.prunable);
+    if (stale.length === 0) {
+      return ok(state, "");
+    }
+    const nextWorktrees = state.worktrees.filter(
+      (wt) => wt.isMain || !wt.prunable,
+    );
+    const lines = stale.map(
+      (wt) => `Removing worktrees/${wt.path.split("/").pop() ?? wt.path}: gitdir file points to non-existent location`,
+    );
+    return ok({ ...state, worktrees: nextWorktrees }, lines.join("\n"));
+  }
+
   return fail(state, `error: unknown worktree subcommand '${sub}'`);
+}
+
+function collectReachableCommits(state: GitRepoState): Set<CommitHash> {
+  const reachable = new Set<CommitHash>();
+  const seeds: CommitHash[] = [];
+
+  const head = getHeadCommit(state);
+  if (head) seeds.push(head);
+  for (const hash of Object.values(state.refs.branches)) seeds.push(hash);
+  for (const hash of Object.values(state.refs.tags)) seeds.push(hash);
+  for (const remote of Object.values(state.remotes)) {
+    for (const hash of Object.values(remote.branches)) seeds.push(hash);
+    for (const hash of Object.values(remote.tags ?? {})) seeds.push(hash);
+  }
+  for (const wt of state.worktrees) {
+    if (wt.commitHash) seeds.push(wt.commitHash);
+  }
+
+  for (const seed of seeds) {
+    for (const anc of getCommitAncestors(state, seed)) {
+      reachable.add(anc);
+    }
+  }
+  return reachable;
+}
+
+export function cmdClean(
+  state: GitRepoState,
+  parsed: ParsedCommand,
+): GitCommandResult {
+  const initErr = requireInitialized(state);
+  if (initErr) return initErr;
+
+  const { flags } = parseArgs(parsed.args, new Set());
+  const dryRun = hasFlag(flags, "n", "dry-run");
+  const force = hasFlag(flags, "f", "force");
+  const includeDirs = hasFlag(flags, "d");
+  const includeIgnored = hasFlag(flags, "x");
+
+  if (!dryRun && !force) {
+    return fail(
+      state,
+      "fatal: clean.requireForce defaults to true and neither -i, -n, nor -f given; refusing to clean",
+    );
+  }
+
+  const status = computeFileStatus(state);
+  const gitignore = state.workingDir[".gitignore"];
+  const targets = status.untracked.filter((file) => {
+    if (!includeDirs && file.includes("/")) return false;
+    if (!includeIgnored && isIgnored(file, gitignore)) return false;
+    return true;
+  });
+
+  if (targets.length === 0) {
+    return ok(state, "");
+  }
+
+  if (dryRun) {
+    return ok(state, targets.map((file) => `Would remove ${file}`).join("\n"));
+  }
+
+  const nextWorking: Record<string, string> = { ...state.workingDir };
+  for (const file of targets) {
+    delete nextWorking[file];
+  }
+  return ok(
+    { ...state, workingDir: nextWorking },
+    targets.map((file) => `Removing ${file}`).join("\n"),
+  );
+}
+
+export function cmdCheckIgnore(
+  state: GitRepoState,
+  parsed: ParsedCommand,
+): GitCommandResult {
+  const initErr = requireInitialized(state);
+  if (initErr) return initErr;
+
+  const { positionals, flags } = parseArgs(parsed.args, new Set());
+  const verbose = hasFlag(flags, "v", "verbose");
+  if (positionals.length === 0) {
+    return fail(state, "fatal: no path specified");
+  }
+
+  const gitignore = state.workingDir[".gitignore"];
+  const output: string[] = [];
+
+  for (const rawPath of positionals) {
+    const cleanPath = normalizePath(rawPath);
+    const match = matchIgnoreRule(cleanPath, gitignore);
+    if (match && (match.ignored || verbose)) {
+      if (verbose) {
+        output.push(`.gitignore:${match.lineNumber}:${match.pattern}\t${cleanPath}`);
+      } else {
+        output.push(cleanPath);
+      }
+    }
+  }
+
+  if (output.length === 0) {
+    return { ok: false, stdout: "", stderr: "", nextState: state };
+  }
+  return ok(state, output.join("\n"));
+}
+
+export function cmdSubmodule(
+  state: GitRepoState,
+  parsed: ParsedCommand,
+): GitCommandResult {
+  const initErr = requireInitialized(state);
+  if (initErr) return initErr;
+
+  const { positionals } = parseArgs(parsed.args, new Set());
+  const sub = positionals[0] ?? "status";
+  const currentSubs = state.submodules ?? {};
+
+  if (sub === "status") {
+    const entries = Object.values(currentSubs).sort((a, b) =>
+      a.path.localeCompare(b.path),
+    );
+    if (entries.length === 0) return ok(state, "");
+    const lines = entries.map((entry) => {
+      const prefix = entry.initialized ? " " : "-";
+      return `${prefix}${entry.commitHash} ${entry.path}`;
+    });
+    return ok(state, lines.join("\n"));
+  }
+
+  if (sub === "add") {
+    const url = positionals[1];
+    if (!url) {
+      return fail(state, "usage: git submodule add <repository> [<path>]");
+    }
+    const rawPath =
+      positionals[2] ??
+      url
+        .split("/")
+        .pop()
+        ?.replace(/\.git$/, "") ??
+      "submodule";
+    const subPath = normalizePath(rawPath);
+    if (Object.hasOwn(currentSubs, subPath)) {
+      return fail(state, `fatal: '${subPath}' already exists in submodules`);
+    }
+    const commitHash =
+      getHeadCommit(state) ?? "0000000000000000000000000000000000000001";
+    const entry: SubmoduleEntry = {
+      name: subPath,
+      path: subPath,
+      url,
+      commitHash,
+      initialized: true,
+    };
+    const gitmodulesEntry = `[submodule "${subPath}"]\n\tpath = ${subPath}\n\turl = ${url}\n`;
+    const existingGitmodules = state.workingDir[".gitmodules"] ?? "";
+    const nextGitmodules = existingGitmodules
+      ? `${existingGitmodules.trimEnd()}\n${gitmodulesEntry}`
+      : gitmodulesEntry;
+
+    return ok(
+      {
+        ...state,
+        submodules: { ...currentSubs, [subPath]: entry },
+        workingDir: { ...state.workingDir, ".gitmodules": nextGitmodules },
+      },
+      `Adding submodule '${subPath}' from ${url}...`,
+    );
+  }
+
+  if (sub === "update") {
+    const entries = Object.values(currentSubs);
+    if (entries.length === 0) return ok(state, "");
+    const nextSubs: Record<string, SubmoduleEntry> = {};
+    const lines: string[] = [];
+    for (const entry of entries) {
+      nextSubs[entry.path] = { ...entry, initialized: true };
+      if (!entry.initialized) {
+        lines.push(`Submodule path '${entry.path}': checked out '${entry.commitHash}'`);
+      }
+    }
+    return ok(
+      { ...state, submodules: nextSubs },
+      lines.length > 0 ? lines.join("\n") : "Submodules are up to date.",
+    );
+  }
+
+  return fail(state, `error: unknown submodule subcommand '${sub}'`);
+}
+
+export function cmdFsck(
+  state: GitRepoState,
+  _parsed: ParsedCommand,
+): GitCommandResult {
+  const initErr = requireInitialized(state);
+  if (initErr) return initErr;
+
+  const reachable = collectReachableCommits(state);
+  const dangling = Object.keys(state.commits)
+    .filter((hash) => !reachable.has(hash))
+    .sort();
+
+  if (dangling.length === 0) {
+    return ok(state, "Checking object directories: 100%, done.");
+  }
+  const lines = dangling.map((hash) => `dangling commit ${hash}`);
+  return ok(state, lines.join("\n"));
+}
+
+export function cmdGc(
+  state: GitRepoState,
+  _parsed: ParsedCommand,
+): GitCommandResult {
+  const initErr = requireInitialized(state);
+  if (initErr) return initErr;
+
+  const reachable = collectReachableCommits(state);
+  const totalCommits = Object.keys(state.commits).length;
+  const unreachableCount = totalCommits - reachable.size;
+  return ok(
+    state,
+    `Enumerating objects: ${totalCommits}, done.\nCounting objects: 100% (${totalCommits}/${totalCommits}), done.\n${unreachableCount} unreachable commit${unreachableCount === 1 ? "" : "s"} kept in reflog window.`,
+  );
 }

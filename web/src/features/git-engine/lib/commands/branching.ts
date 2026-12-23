@@ -2,6 +2,7 @@ import type {
   CommitHash,
   GitCommandResult,
   GitRepoState,
+  TagObject,
 } from "../../types.ts";
 import { getStringFlag, hasFlag, parseArgs } from "../parser.ts";
 import {
@@ -14,7 +15,9 @@ import {
 import {
   appendReflog,
   fail,
+  formatAuthor,
   getHeadTree,
+  nextTimestamp,
   normalizePath,
   ok,
   requireInitialized,
@@ -484,7 +487,9 @@ export function cmdTag(
   const { positionals, flags } = parseArgs(args, TAG_VALUE_FLAGS);
   const deleteFlag = hasFlag(flags, "d", "delete");
   const listFlag = hasFlag(flags, "l", "list");
+  const showNotes = hasFlag(flags, "n");
   const annotatedName = getStringFlag(flags, "a");
+  const customMessage = getStringFlag(flags, "m", "message");
 
   if (deleteFlag) {
     const tagName = positionals[0];
@@ -495,14 +500,31 @@ export function cmdTag(
     const hash = state.refs.tags[tagName];
     const nextTags = { ...state.refs.tags };
     delete nextTags[tagName];
+    const nextTagObjects = { ...(state.refs.tagObjects ?? {}) };
+    delete nextTagObjects[tagName];
     return ok(
-      { ...state, refs: { ...state.refs, tags: nextTags } },
+      {
+        ...state,
+        refs: { ...state.refs, tags: nextTags, tagObjects: nextTagObjects },
+      },
       `Deleted tag '${tagName}' (was ${hash.slice(0, 7)})`,
     );
   }
 
-  if (listFlag || (!annotatedName && positionals.length === 0)) {
-    return ok(state, Object.keys(state.refs.tags).sort().join("\n"));
+  if (listFlag || showNotes || (!annotatedName && positionals.length === 0)) {
+    const names = Object.keys(state.refs.tags).sort();
+    if (!showNotes) {
+      return ok(state, names.join("\n"));
+    }
+    const tagObjects = state.refs.tagObjects ?? {};
+    const lines = names.map((name) => {
+      const obj = tagObjects[name];
+      const msg = obj?.annotated
+        ? obj.message
+        : (state.commits[state.refs.tags[name]]?.message ?? "");
+      return `${name.padEnd(16)}${msg}`;
+    });
+    return ok(state, lines.join("\n"));
   }
 
   const tagName = annotatedName ?? positionals[0];
@@ -519,13 +541,27 @@ export function cmdTag(
     return fail(state, `fatal: Failed to resolve '${refArg ?? "HEAD"}' as a valid ref.`);
   }
 
+  const isAnnotated = Boolean(annotatedName || customMessage !== undefined);
+  const tagObj: TagObject = {
+    name: tagName,
+    hash: targetHash,
+    annotated: isAnnotated,
+    message: isAnnotated
+      ? (customMessage ?? `Tag ${tagName}`)
+      : (state.commits[targetHash]?.message ?? ""),
+    tagger: formatAuthor(state.config),
+    timestamp: nextTimestamp(state),
+  };
+
   return ok(
     {
       ...state,
       refs: {
         ...state.refs,
         tags: { ...state.refs.tags, [tagName]: targetHash },
+        tagObjects: { ...(state.refs.tagObjects ?? {}), [tagName]: tagObj },
       },
+      nextSeq: state.nextSeq + 1,
     },
     "",
   );

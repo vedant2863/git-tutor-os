@@ -22,7 +22,7 @@ import {
   shortHash,
   withUpdatedMeta,
 } from "../state.ts";
-import { cmdMerge, cmdRebase } from "./history.ts";
+import { cmdMerge, cmdRebase } from "./history/index.ts";
 
 export function cmdRemote(
   state: GitRepoState,
@@ -113,12 +113,18 @@ export function cmdFetch(
   const initErr = requireInitialized(state);
   if (initErr) return initErr;
 
-  const { positionals } = parseArgs(parsed.args, new Set());
+  const { positionals, flags } = parseArgs(parsed.args, new Set());
   const remoteName = positionals[0] ?? "origin";
+  const fetchTags = hasFlag(flags, "tags");
   const remote = state.remotes[remoteName];
   if (!remote) {
     return fail(state, `fatal: '${remoteName}' does not appear to be a git repository`);
   }
+
+  const remoteTags = remote.tags ?? {};
+  const nextLocalTags = fetchTags
+    ? { ...state.refs.tags, ...remoteTags }
+    : state.refs.tags;
 
   const nextRemote: RemoteState = {
     ...remote,
@@ -126,13 +132,16 @@ export function cmdFetch(
   };
   const nextState: GitRepoState = {
     ...state,
+    refs: { ...state.refs, tags: nextLocalTags },
     remotes: { ...state.remotes, [remoteName]: nextRemote },
     nextSeq: state.nextSeq + 1,
   };
   const branchCount = Object.keys(remote.branches).length;
+  const tagCount = fetchTags ? Object.keys(remoteTags).length : 0;
+  const tagNote = fetchTags && tagCount > 0 ? `\nFetched ${tagCount} tag${tagCount === 1 ? "" : "s"}.` : "";
   const note =
-    branchCount > 0
-      ? `From ${remote.url}\nFetched ${branchCount} branch ref${branchCount === 1 ? "" : "s"} from ${remoteName}.`
+    branchCount > 0 || tagCount > 0
+      ? `From ${remote.url}\nFetched ${branchCount} branch ref${branchCount === 1 ? "" : "s"} from ${remoteName}.${tagNote}`
       : `From ${remote.url}\nAlready up to date.`;
   return ok(nextState, note);
 }
@@ -239,11 +248,119 @@ export function cmdPush(
     return fail(state, `fatal: '${remoteName}' does not appear to be a git repository`);
   }
 
-  const branch = positionals[1] ?? getHeadBranch(state);
+  const pushAllTags = hasFlag(flags, "tags");
+  const deleteRemoteRef = hasFlag(flags, "delete", "d");
+  const refArg = positionals[1];
+
+  // Delete a remote tag or branch: `git push <remote> --delete <ref>`
+  if (deleteRemoteRef) {
+    if (!refArg) {
+      return fail(state, "fatal: missing ref name for --delete");
+    }
+    const existingTags = { ...(remote.tags ?? {}) };
+    if (Object.hasOwn(existingTags, refArg)) {
+      delete existingTags[refArg];
+      const nextRemote: RemoteState = {
+        ...remote,
+        tags: existingTags,
+        lastPush: nextTimestamp(state),
+      };
+      return ok(
+        {
+          ...state,
+          remotes: { ...state.remotes, [remoteName]: nextRemote },
+          nextSeq: state.nextSeq + 1,
+        },
+        `To ${remote.url}\n - [deleted]         ${refArg}`,
+      );
+    }
+    if (Object.hasOwn(remote.branches, refArg)) {
+      if (remote.protectedBranches?.includes(refArg)) {
+        return fail(
+          state,
+          `remote: error: cannot delete protected branch '${refArg}'.`,
+        );
+      }
+      const nextBranches = { ...remote.branches };
+      delete nextBranches[refArg];
+      const nextRemote: RemoteState = {
+        ...remote,
+        branches: nextBranches,
+        lastPush: nextTimestamp(state),
+      };
+      return ok(
+        {
+          ...state,
+          remotes: { ...state.remotes, [remoteName]: nextRemote },
+          nextSeq: state.nextSeq + 1,
+        },
+        `To ${remote.url}\n - [deleted]         ${refArg}`,
+      );
+    }
+    return fail(state, `error: unable to delete '${refArg}': remote ref does not exist`);
+  }
+
+  // Push all local tags: `git push <remote> --tags`
+  if (pushAllTags && !refArg) {
+    const tagEntries = Object.entries(state.refs.tags);
+    const nextRemote: RemoteState = {
+      ...remote,
+      tags: { ...(remote.tags ?? {}), ...state.refs.tags },
+      lastPush: nextTimestamp(state),
+    };
+    const summary =
+      tagEntries.length > 0
+        ? tagEntries
+            .map(([name]) => ` * [new tag]         ${name} -> ${name}`)
+            .join("\n")
+        : "Everything up-to-date";
+    return ok(
+      {
+        ...state,
+        remotes: { ...state.remotes, [remoteName]: nextRemote },
+        nextSeq: state.nextSeq + 1,
+      },
+      `To ${remote.url}\n${summary}`,
+    );
+  }
+
+  // Push a single local tag: `git push <remote> <tag>`
+  if (
+    refArg &&
+    Object.hasOwn(state.refs.tags, refArg) &&
+    !Object.hasOwn(state.refs.branches, refArg)
+  ) {
+    const nextRemote: RemoteState = {
+      ...remote,
+      tags: { ...(remote.tags ?? {}), [refArg]: state.refs.tags[refArg] },
+      lastPush: nextTimestamp(state),
+    };
+    return ok(
+      {
+        ...state,
+        remotes: { ...state.remotes, [remoteName]: nextRemote },
+        nextSeq: state.nextSeq + 1,
+      },
+      `To ${remote.url}\n * [new tag]         ${refArg} -> ${refArg}`,
+    );
+  }
+
+  const branch = refArg ?? getHeadBranch(state);
   if (!branch) {
     return fail(
       state,
       "fatal: You are not currently on a branch.\nTo push the history leading to the current (detached HEAD) state now, specify a branch name.",
+    );
+  }
+
+  if (remote.protectedBranches?.includes(branch)) {
+    return fail(
+      state,
+      [
+        `remote: error: GH006: Protected branch update failed for refs/heads/${branch}.`,
+        `remote: error: Direct pushes to '${branch}' are blocked.`,
+        "hint: Push your changes to a feature branch and open a Pull Request instead.",
+      ].join("\n"),
     );
   }
 
