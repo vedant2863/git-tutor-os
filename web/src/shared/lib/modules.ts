@@ -5,7 +5,7 @@ export const FEATURE_MODULES: readonly FeatureModuleSpec[] = [
     key: "git-engine",
     name: "Git Engine",
     path: "src/features/git-engine",
-    summary: "Virtual in-browser Git object store, refs, index, and command parser.",
+    summary: "Implemented on feature/git-engine: virtual Git store, refs, parser, commands, and snapshot bridge.",
     status: "scaffolded",
     targetBranch: "feature/git-engine",
     track: "core",
