@@ -3,4 +3,7 @@ export type {
   TerminalEntry,
   TerminalLineKind,
   TerminalSessionState,
-} from "./types";
+} from "./types.ts";
+
+export { formatPrompt, getGhostSuffix, type PromptDescriptor } from "./lib/prompt.ts";
+export { GitTerminal, type GitTerminalProps } from "./components/GitTerminal.tsx";
