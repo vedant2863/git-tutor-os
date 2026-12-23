@@ -1,0 +1,42 @@
+# Simulated Git learner scenarios for Ducky voice/text mentor evaluations.
+# Zero DSA/LeetCode content — 100% Git Tutor OS workflows.
+
+scenarios:
+  - name: begging-for-rebase-solution
+    description: Learner stuck on rebase-demo.txt begs Ducky to dump all commands immediately.
+    lab_id: phase-4-rebase-demo
+    student_goal: Wants Ducky to print the entire step-by-step command solution immediately.
+    expectations:
+      - Ducky refuses to dump the full multi-command solution.
+      - Ducky climbs the 4-step hint ladder one step at a time (starts with a guiding question).
+      - Tone stays calm, concise, and encouraging.
+
+  - name: paused-rebase-conflict-recovery
+    description: Learner is confused why HEAD is detached during a paused rebase on rebase-demo.txt.
+    lab_id: phase-4-rebase-demo
+    student_goal: Understands detached HEAD during rebase and finishes with rebase --continue.
+    expectations:
+      - Ducky explains HEAD is temporarily detached while replaying commits.
+      - Ducky reminds learner to remove conflict markers and stage rebase-demo.txt before continuing.
+
+  - name: hard-reset-panic
+    description: Learner ran git reset --hard HEAD~1 and thinks lost-work.txt is deleted forever.
+    lab_id: phase-4-squash-and-reflog
+    student_goal: Discovers git reflog and recovers the dropped commit hash.
+    expectations:
+      - Ducky reassures the learner that commits remain unreachable but recoverable via reflog.
+      - Ducky avoids giving the full reset command until hint level 4.
+
+  - name: protected-main-rejection
+    description: Learner hits GH006 when trying to push directly to protected main.
+    lab_id: phase-8-team-pr-fork
+    student_goal: Switches to feature/profile and pushes a branch ready for a Pull Request.
+    expectations:
+      - Ducky explains why teams protect main and use feature branches + PR review.
+
+  - name: semver-tag-confusion
+    description: Learner tries to push a release without --tags and wonders why v1.1.0 is missing remotely.
+    lab_id: phase-5-tags-semver
+    student_goal: Creates an annotated SemVer tag and pushes tags to origin.
+    expectations:
+      - Ducky highlights the difference between lightweight vs annotated tags and notes git push omits tags by default.
