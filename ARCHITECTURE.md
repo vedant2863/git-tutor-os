@@ -96,8 +96,8 @@ main        <- stable releases
 | 4 | `feature/engine-roadmap-gaps` | Merged into develop (`d48ed42`) | Split `history.ts` + Phase 3/4/5/7/8 engine gaps (`rebase --skip`, `add/add`, tags, `clean`, `.gitignore`, hooks, submodules, `gc`/`fsck`, branch protection) |
 | 5 | `feature/dag-graph` | Merged into develop (`ecacf74`) | Live SVG commit DAG visualizer + Impeccable `DESIGN.md` & visual audit |
 | 6 | `feature/workspace-terminal` | Merged into develop (`d4fbfae`) | Interactive terminal + ghost-text Tab + 3-zone inspector + conflict editor |
-| 7 | `feature/labs-phases-1-4` | In progress (current) | Labs for Phases 1–4 incl. active paused rebase conflict in `rebase-demo.txt` |
-| 8 | `feature/releases-ci` | Planned (not implemented) | Phase 5 SemVer + Phase 6 GitHub Releases, Actions CI & Render deploy/rollback simulator |
+| 7 | `feature/labs-phases-1-4` | Merged into develop (`0ea13ed`) | Labs for Phases 1–4 incl. active paused rebase conflict in `rebase-demo.txt` |
+| 8 | `feature/releases-ci` | In progress (current) | Phase 5 SemVer + Phase 6 GitHub Releases, Actions CI & Render deploy/rollback simulator |
 | 9 | `feature/labs-phases-5-8` | Planned (not implemented) | Labs for Phases 5–8 incl. all 8 real-world team workflows + progress persistence |
 | 10 | `feature/ducky-bridge` | Planned (not implemented) | Offline 4-step hint ladder + LiveKit voice bridge + Python agent notes & scenarios |
 
