@@ -41,6 +41,9 @@ coverage/
 htmlcov/
 .coverage
 
+# Local Impeccable overrides (commit PRODUCT.md, DESIGN.md, and .impeccable/config.json)
+.impeccable/config.local.json
+
 # OS & editor junk
 .DS_Store
 Thumbs.db

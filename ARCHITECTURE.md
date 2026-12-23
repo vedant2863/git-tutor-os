@@ -90,14 +90,21 @@ main        <- stable releases
 
 | Order | Branch | Status | Scope |
 | --- | --- | --- | --- |
-| 1 | `feature/foundation-setup` | Merged into develop | Repo hygiene, Docker local run, `web/` feature-based scaffold, `agent/` layered scaffold, docs |
-| 2 | `feature/git-engine` | In progress (current) | In-browser virtual Git repository, object model, and command parser |
-| 3 | `feature/dag-graph` | Planned (not implemented) | Live SVG commit DAG visualizer driven by engine snapshots |
-| 4 | `feature/workspace-terminal` | Planned (not implemented) | Interactive terminal + 3-zone Working Dir / Staging / HEAD inspector |
-| 5 | `feature/labs-progress` | Planned (not implemented) | 12 progressive Basic -> Intermediate -> Advanced Git labs, checks, and progress persistence |
-| 6 | `feature/ducky-bridge` | Planned (not implemented) | LiveKit voice bridge, browser RPC tool execution, and offline 4-step hint ladder |
+| 1 | `feature/foundation-setup` | Merged into develop (`2d33ab6`) | Repo hygiene, Docker local run, `web/` feature-based scaffold, `agent/` layered scaffold, docs |
+| 2 | `feature/git-engine` | Merged into develop (`dbbba13`) | In-browser virtual Git repository, object model, command parser, `RepoSnapshot`, 19 unit tests |
+| 3 | `feature/specs-and-design` | In progress (current) | OpenSpec init + baseline specs + `engine-roadmap-gaps` change, Impeccable `PRODUCT.md` + `config.json` |
+| 4 | `feature/engine-roadmap-gaps` | Planned (not implemented) | Split `history.ts` + Phase 3/4/5/7/8 engine gaps (`rebase --skip`, `add/add`, tags, `clean`, `.gitignore`, hooks, submodules, `gc`/`fsck`, branch protection) |
+| 5 | `feature/dag-graph` | Planned (not implemented) | Live SVG commit DAG visualizer + Impeccable `DESIGN.md` & visual audit |
+| 6 | `feature/workspace-terminal` | Planned (not implemented) | Interactive terminal + ghost-text Tab + 3-zone inspector + conflict editor |
+| 7 | `feature/labs-phases-1-4` | Planned (not implemented) | Labs for Phases 1–4 incl. active paused rebase conflict in `rebase-demo.txt` |
+| 8 | `feature/releases-ci` | Planned (not implemented) | Phase 5 SemVer + Phase 6 GitHub Releases, Actions CI & Render deploy/rollback simulator |
+| 9 | `feature/labs-phases-5-8` | Planned (not implemented) | Labs for Phases 5–8 incl. all 8 real-world team workflows + progress persistence |
+| 10 | `feature/ducky-bridge` | Planned (not implemented) | Offline 4-step hint ladder + LiveKit voice bridge + Python agent notes & scenarios |
 
-Nothing beyond Feature 1 is implemented yet.
+### OpenSpec & Impeccable Per-Branch Gates
+
+- **OpenSpec (`openspec/`):** Each feature branch maps 1:1 to one OpenSpec change following `propose -> apply -> verify -> archive`. Baseline living specs live in `openspec/specs/` (`foundation-architecture`, `git-engine`, `roadmap`).
+- **Impeccable (`PRODUCT.md`, `.impeccable/config.json`):** Configured for `code-first` (`"buildPath": "code"`). `DESIGN.md` is authored on `feature/dag-graph` (Branch 5), and every UI branch (5–10) runs Impeccable visual audit/polish checks before merging into `develop`.
 
 ---
 
