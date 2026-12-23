@@ -1,17 +1,8 @@
 # `workspace-inspector`
 
-Three-zone repository inspector (Working Directory, Staging Index, and `HEAD`) plus inline merge conflict editor.
+Three-zone Git state inspector (Working Directory, Staging Index, `HEAD`) and inline conflict marker resolver.
 
-## Status (Feature 1)
-- Types and barrel exports only.
-- No zone explorer or conflict editor UI is implemented on `feature/foundation-setup`.
-
-## Planned Responsibilities
-- Display file status across the three core Git areas: Working Dir, Staging, and `HEAD`.
-- Allow inspecting file diffs/contents as learners stage, unstage, commit, or reset.
-- Provide a structured editor for resolving merge and rebase conflicts cleanly.
-
-## Target Subfolders
-- `components/` — three-zone pane list, file preview, and conflict resolution editor.
-- `lib/` — zone diffing and conflict marker parser utilities.
-- `hooks/` — selected file and edit buffer state.
+## Status (Branch 6 — `feature/workspace-terminal`)
+- Pure conflict block parser/resolver in `lib/conflicts.ts` and zone classifier in `lib/zones.ts`.
+- `ThreeZonePanel` and `ConflictEditor` React components styled with `DESIGN.md` tokens.
+- Tested with pure Node stdlib tests (`__tests__/inspector.test.ts`).
