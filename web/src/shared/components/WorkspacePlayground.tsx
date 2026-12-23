@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Rocket, RotateCcw } from "lucide-react";
+import { MessageSquare, Rocket, RotateCcw } from "lucide-react";
 import {
   useGitRepo,
   type CommitHash,
@@ -16,6 +16,15 @@ import {
   LabSidebar,
   type LabEvaluationSummary,
 } from "@/features/labs";
+import {
+  dispatchMentorRpc,
+  explainRepoState,
+  getNextHint,
+  MentorPanel,
+  respondOffline,
+  type HintLevel,
+  type MentorMessage,
+} from "@/features/mentor";
 import {
   createEmptyProgress,
   getCompletedLabIds,
@@ -35,7 +44,11 @@ import {
   type ReleaseRecord,
   type RenderDeploymentState,
 } from "@/features/releases-ci";
-import { GitTerminal, type TerminalEntry } from "@/features/terminal";
+import {
+  GitTerminal,
+  type CommandSuggestion,
+  type TerminalEntry,
+} from "@/features/terminal";
 import {
   ConflictEditor,
   ThreeZonePanel,
@@ -47,6 +60,20 @@ function makeEntry(
   text: string,
 ): TerminalEntry {
   return { id, kind, text, timestamp: Date.now() };
+}
+
+function makeMentorMsg(
+  role: MentorMessage["role"],
+  text: string,
+  extra?: Partial<Pick<MentorMessage, "hintLevel" | "suggestedCommand" | "highlightRef">>,
+): MentorMessage {
+  return {
+    id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    role,
+    text,
+    timestamp: Date.now(),
+    ...extra,
+  };
 }
 
 function initialSelectedFile(state: GitRepoState): string | null {
@@ -61,8 +88,8 @@ function todayIsoDate(): string {
 
 /**
  * Interactive Git Tutor OS workspace connecting all 8-phase labs, progress
- * persistence, DAG graph, terminal, 3-zone inspector, conflict editor, and
- * toggleable Releases & Render CI/CD simulator.
+ * persistence, DAG graph, terminal (with Tab ghost-text suggestions), 3-zone
+ * inspector, conflict editor, Releases & Render CI/CD, and Ducky Mentor.
  */
 export function WorkspacePlayground() {
   const defaultLab = useMemo(() => getDefaultLab(), []);
@@ -79,6 +106,8 @@ export function WorkspacePlayground() {
   const [selectedCommit, setSelectedCommit] = useState<CommitHash | null>(
     initialRepo.refs.headCommit,
   );
+  const [highlightedRef, setHighlightedRef] = useState<string | null>(null);
+  const [suggestion, setSuggestion] = useState<CommandSuggestion | null>(null);
   const [selectedPath, setSelectedPath] = useState<string | null>(
     initialSelectedFile(initialRepo),
   );
@@ -87,6 +116,14 @@ export function WorkspacePlayground() {
     createEmptyProgress(),
   );
   const [showReleases, setShowReleases] = useState(false);
+  const [showMentor, setShowMentor] = useState(true);
+  const [hintLevel, setHintLevel] = useState<HintLevel>(1);
+  const [mentorMessages, setMentorMessages] = useState<readonly MentorMessage[]>([
+    makeMentorMsg(
+      "mentor",
+      `Hi! I'm Ducky. We're resuming your paused rebase conflict in rebase-demo.txt. Ask me anything or tap Next Hint — I'll nudge you one step at a time.`,
+    ),
+  ]);
   const [releases, setReleases] = useState<readonly ReleaseRecord[]>([]);
   const [deployState, setDeployState] = useState<RenderDeploymentState>(() =>
     createInitialDeployState(),
@@ -121,8 +158,17 @@ export function WorkspacePlayground() {
       setActiveLabId(target.id);
       loadState(fresh);
       setSelectedCommit(fresh.refs.headCommit);
+      setHighlightedRef(null);
+      setSuggestion(null);
       setSelectedPath(initialSelectedFile(fresh));
       setEvaluation(null);
+      setHintLevel(1);
+      setMentorMessages([
+        makeMentorMsg(
+          "mentor",
+          `Switched to Phase ${target.phase}: ${target.title}. Tap Next Hint whenever you want a nudge!`,
+        ),
+      ]);
       setReleases([]);
       setDeployState(createInitialDeployState());
       setShowReleases(target.phase === 5 || target.phase === 6);
@@ -163,8 +209,11 @@ export function WorkspacePlayground() {
       if (result.nextState.conflictFiles.length > 0) {
         setSelectedPath(result.nextState.conflictFiles[0]);
       }
+      if (suggestion && raw.trim() === suggestion.command) {
+        setSuggestion(null);
+      }
     },
-    [runCommand],
+    [runCommand, suggestion],
   );
 
   const handleQuickStage = useCallback(
@@ -202,7 +251,7 @@ export function WorkspacePlayground() {
     setProgress((prev) => {
       const next = summary.allPassed
         ? recordLabCompletion(prev, activeLab.id, todayIsoDate())
-        : recordAttempt(prev, activeLab.id);
+        : recordAttempt(prev, activeLab.id, hintLevel);
       saveBrowserProgress(next);
       return next;
     });
@@ -212,7 +261,65 @@ export function WorkspacePlayground() {
         ? `Checks passed (${summary.passed}/${summary.total}) — saved to progress!`
         : `Checks: ${summary.passed}/${summary.total} passed. Review failing items in the Labs panel.`,
     );
-  }, [activeLab, state, appendEntry]);
+  }, [activeLab, state, hintLevel, appendEntry]);
+
+  const rpcHandlers = useMemo(
+    () => ({
+      onHighlightCommit: (ref: string) => setHighlightedRef(ref),
+      onSuggestCommand: (command: string, description: string) =>
+        setSuggestion({ command, ghostSuffix: command, description }),
+      onRunChecks: handleRunChecks,
+      onOpenLab: loadLab,
+    }),
+    [handleRunChecks, loadLab],
+  );
+
+  const applyMentorReply = useCallback(
+    (reply: ReturnType<typeof getNextHint>, usedLevel: HintLevel) => {
+      setMentorMessages((prev) => [
+        ...prev,
+        makeMentorMsg("mentor", reply.text, {
+          hintLevel: reply.hintKind ? usedLevel : undefined,
+          suggestedCommand: reply.suggestedCommand,
+          highlightRef: reply.highlightRef,
+        }),
+      ]);
+      setHintLevel(reply.nextLevel);
+      if (reply.highlightRef) {
+        dispatchMentorRpc("highlight_commit", { ref: reply.highlightRef }, rpcHandlers);
+      }
+      if (reply.suggestedCommand) {
+        dispatchMentorRpc(
+          "suggest_command",
+          { command: reply.suggestedCommand, description: "Ducky hint — press Tab to accept" },
+          rpcHandlers,
+        );
+      }
+    },
+    [rpcHandlers],
+  );
+
+  const handleRequestHint = useCallback(() => {
+    const reply = getNextHint(activeLab, hintLevel, state);
+    applyMentorReply(reply, hintLevel);
+  }, [activeLab, hintLevel, state, applyMentorReply]);
+
+  const handleExplainState = useCallback(() => {
+    const text = explainRepoState(state);
+    setMentorMessages((prev) => [...prev, makeMentorMsg("mentor", text)]);
+    if (state.refs.headCommit) {
+      dispatchMentorRpc("highlight_commit", { ref: state.refs.headCommit }, rpcHandlers);
+    }
+  }, [state, rpcHandlers]);
+
+  const handleMentorMessage = useCallback(
+    (raw: string) => {
+      setMentorMessages((prev) => [...prev, makeMentorMsg("user", raw)]);
+      const reply = respondOffline(activeLab, hintLevel, state, raw);
+      applyMentorReply(reply, hintLevel);
+    },
+    [activeLab, hintLevel, state, applyMentorReply],
+  );
 
   const handleCreateRelease = useCallback(
     (tagName: string) => {
@@ -249,10 +356,7 @@ export function WorkspacePlayground() {
         return;
       }
       setDeployState(res.nextState);
-      appendEntry(
-        "system",
-        `Rolled back Render (${environment}) to ${version}.`,
-      );
+      appendEntry("system", `Rolled back Render (${environment}) to ${version}.`);
     },
     [deployState, appendEntry],
   );
@@ -277,6 +381,18 @@ export function WorkspacePlayground() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowMentor((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt-400 ${
+              showMentor
+                ? "border-amber-400/60 bg-amber-500/15 text-amber-300"
+                : "border-border-subtle bg-surface-raised text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+            }`}
+          >
+            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+            Ducky
+          </button>
           <button
             type="button"
             onClick={() => setShowReleases((prev) => !prev)}
@@ -310,10 +426,21 @@ export function WorkspacePlayground() {
           onSelectLab={loadLab}
           onRunChecks={handleRunChecks}
           onResetLab={() => loadLab(activeLab.id)}
-          className="xl:max-h-[760px]"
+          className="xl:max-h-[840px]"
         />
 
         <div className="flex min-w-0 flex-col gap-4">
+          {showMentor && (
+            <MentorPanel
+              messages={mentorMessages}
+              currentHintLevel={hintLevel}
+              onSendMessage={handleMentorMessage}
+              onRequestHint={handleRequestHint}
+              onExplainState={handleExplainState}
+              onRunChecks={handleRunChecks}
+            />
+          )}
+
           {showReleases && (
             <ReleasesCiPanel
               state={state}
@@ -329,6 +456,7 @@ export function WorkspacePlayground() {
             <CommitGraph
               state={state}
               selectedCommit={selectedCommit}
+              highlightedRef={highlightedRef}
               onSelectCommit={setSelectedCommit}
               className="min-h-[260px]"
             />
@@ -344,6 +472,7 @@ export function WorkspacePlayground() {
               state={state}
               entries={entries}
               history={history}
+              suggestion={suggestion}
               onRunCommand={handleRunCommand}
               onClear={() => setEntries([])}
               className="min-h-[300px]"
