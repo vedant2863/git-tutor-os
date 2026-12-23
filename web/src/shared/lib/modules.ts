@@ -23,7 +23,7 @@ export const FEATURE_MODULES: readonly FeatureModuleSpec[] = [
     key: "labs",
     name: "Git Labs",
     path: "src/features/labs",
-    summary: "12 progressive Basic, Intermediate, and Advanced Git labs with state checks.",
+    summary: "Implemented Phases 1-4 (defaults to paused rebase-demo.txt conflict exercise) with pure checks and LabSidebar.",
     status: "scaffolded",
     targetBranch: "feature/labs-progress",
     track: "core",
